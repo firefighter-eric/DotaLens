@@ -1,6 +1,7 @@
 import { normalizeAvatarUrl } from './avatarUrl.js';
 
 export const MAX_UINT32 = 4294967295n;
+export const STEAM64_BASE = 76561197960265728n;
 export const MAX_SAVED_ACCOUNTS = 5;
 export const ACCOUNT_STORAGE_KEY = 'dotalens.accounts.v2';
 export const LEGACY_ACCOUNT_STORAGE_KEY = 'dotalens.accounts.v1';
@@ -46,6 +47,85 @@ export const parseSteam32 = (value, messages) => {
       valid: false,
       message: messages.steamInvalid,
     };
+  }
+};
+
+const extractPlayerTokenFromUrl = (raw) => {
+  if (!/^https?:\/\//i.test(raw)) {
+    return null;
+  }
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.toLowerCase();
+    if (
+      host === 'www.opendota.com' ||
+      host === 'opendota.com' ||
+      host === 'www.dotabuff.com' ||
+      host === 'dotabuff.com' ||
+      host === 'stratz.com' ||
+      host === 'www.stratz.com'
+    ) {
+      const match = url.pathname.match(/^\/players\/(\d+)/i);
+      return match ? match[1] : null;
+    }
+    if (host === 'steamcommunity.com' || host === 'www.steamcommunity.com') {
+      const match = url.pathname.match(/^\/profiles\/(\d+)/i);
+      return match ? match[1] : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+export const parsePlayerInput = (value, messages) => {
+  const normalized = String(value ?? '').trim();
+  const extracted = extractPlayerTokenFromUrl(normalized);
+  const candidate = extracted ?? normalized;
+  if (!/^\d+$/.test(candidate)) {
+    return {
+      valid: false,
+      message: messages.steamNumeric,
+    };
+  }
+  try {
+    const numeric = BigInt(candidate);
+    if (numeric > STEAM64_BASE && numeric <= STEAM64_BASE + MAX_UINT32) {
+      const steam32 = (numeric - STEAM64_BASE).toString();
+      return {
+        valid: true,
+        rawId: steam32,
+        accountId: steam32,
+        convertedFromSteam64: true,
+      };
+    }
+  } catch {
+    return {
+      valid: false,
+      message: messages.steamInvalid,
+    };
+  }
+  return parseSteam32(candidate, messages);
+};
+
+export const readSessionFromUrl = (search = '') => {
+  try {
+    const params = new URLSearchParams(search);
+    const rawPlayer = params.get('player');
+    const rawDays = params.get('days');
+    const rawQueue = params.get('queue');
+    const parsedPlayer = rawPlayer
+      ? parsePlayerInput(rawPlayer, { steamNumeric: '', steamInvalid: '' })
+      : null;
+    const days = SUPPORTED_TIME_WINDOWS.includes(Number(rawDays)) ? Number(rawDays) : null;
+    const queue = ['all', 'ranked', 'turbo'].includes(rawQueue) ? rawQueue : null;
+    return {
+      accountId: parsedPlayer?.valid ? parsedPlayer.accountId : '',
+      days,
+      queue,
+    };
+  } catch {
+    return { accountId: '', days: null, queue: null };
   }
 };
 

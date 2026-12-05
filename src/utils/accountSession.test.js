@@ -6,7 +6,9 @@ import {
   LEGACY_ACCOUNT_STORAGE_KEY,
   loadAccountSession,
   MAX_SAVED_ACCOUNTS,
+  parsePlayerInput,
   parseSteam32,
+  readSessionFromUrl,
   sanitizePersistedAccount,
   saveAccountSession,
 } from './accountSession.js';
@@ -35,6 +37,45 @@ describe('account session', () => {
     expect(parseSteam32('0', messages)).toEqual({ valid: false, message: 'invalid' });
     expect(parseSteam32('4294967296', messages)).toEqual({ valid: false, message: 'invalid' });
     expect(parseSteam32('abc', messages)).toEqual({ valid: false, message: 'numeric' });
+  });
+
+  it('parses Steam32, Steam64, and profile URLs via parsePlayerInput', () => {
+    expect(parsePlayerInput('123456', messages)).toMatchObject({ valid: true, accountId: '123456' });
+    expect(parsePlayerInput('76561197960389184', messages)).toMatchObject({
+      valid: true,
+      accountId: '123456',
+      convertedFromSteam64: true,
+    });
+    expect(parsePlayerInput('https://www.opendota.com/players/987654/overview', messages)).toMatchObject({
+      valid: true,
+      accountId: '987654',
+    });
+    expect(parsePlayerInput('https://www.dotabuff.com/players/555111', messages)).toMatchObject({
+      valid: true,
+      accountId: '555111',
+    });
+    expect(parsePlayerInput('https://steamcommunity.com/profiles/76561197960389184/', messages)).toMatchObject({
+      valid: true,
+      accountId: '123456',
+      convertedFromSteam64: true,
+    });
+    expect(parsePlayerInput('https://example.com/players/123', messages)).toEqual({
+      valid: false,
+      message: 'numeric',
+    });
+  });
+
+  it('reads player, days, and queue filter from URL search params', () => {
+    expect(readSessionFromUrl('?player=76561197960389184&days=30&queue=ranked')).toEqual({
+      accountId: '123456',
+      days: 30,
+      queue: 'ranked',
+    });
+    expect(readSessionFromUrl('?player=bad&days=999&queue=unknown')).toEqual({
+      accountId: '',
+      days: null,
+      queue: null,
+    });
   });
 
   it('has no hard-coded personal account', () => {

@@ -46,6 +46,9 @@ function AccountModal({
   maxSavedAccounts = 5,
   onSwitchAccount,
   onRemoveAccount,
+  searchResults = [],
+  searchLoading = false,
+  onSelectSearchResult,
   days = 30,
   onDaysChange,
   onClose,
@@ -114,7 +117,6 @@ function AccountModal({
               ref={inputRef}
               id="account-id-input"
               type="text"
-              inputMode="numeric"
               autoComplete="off"
               spellCheck="false"
               placeholder={effectiveCopy.accountIdPlaceholder}
@@ -132,6 +134,37 @@ function AccountModal({
             <p id={inputErrorId} className="field-error" role="alert">
               {inputError}
             </p>
+          ) : null}
+          {searchLoading || searchResults.length > 0 ? (
+            <div className="player-search-results" role="region" aria-label={effectiveCopy.searchResultsLabel ?? '搜索结果'}>
+              {searchLoading ? (
+                <p className="player-search-status" role="status">{effectiveCopy.searchingPlayers ?? '正在搜索玩家…'}</p>
+              ) : (
+                <ul className="player-search-list">
+                  {searchResults.map((player) => (
+                    <li key={player.accountId}>
+                      <button
+                        type="button"
+                        className="player-search-item"
+                        onClick={() => onSelectSearchResult?.(player)}
+                      >
+                        {player.avatar ? (
+                          <img referrerPolicy="no-referrer" src={player.avatar} alt="" className="account-avatar account-avatar--saved" loading="lazy" />
+                        ) : (
+                          <span className="account-avatar account-avatar--saved is-fallback" aria-hidden="true">
+                            {getAvatarInitial(player.nickname)}
+                          </span>
+                        )}
+                        <span className="saved-account-text">
+                          <span className="saved-account-name">{player.nickname}</span>
+                          <span className="saved-account-meta">{effectiveCopy.steamLabel} · {player.accountId}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           ) : null}
 
           <div className="saved-accounts-head">

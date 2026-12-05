@@ -63,8 +63,8 @@ describe('workspace regression flows', () => {
     render(<App />);
     const open = () => user.click(screen.getByRole('button', { name: '打开玩家档案' }));
     const add = async (id) => {
-      await user.clear(screen.getByRole('textbox', { name: 'Steam32 玩家 ID' }));
-      await user.type(screen.getByRole('textbox', { name: 'Steam32 玩家 ID' }), id);
+      await user.clear(screen.getByRole('textbox', { name: '玩家 ID、主页链接或昵称' }));
+      await user.type(screen.getByRole('textbox', { name: '玩家 ID、主页链接或昵称' }), id);
       await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '分析玩家' }));
     };
     await open();
@@ -211,7 +211,7 @@ describe('App smoke flow', () => {
     ).toBeTruthy();
     await waitFor(() => {
       expect(
-        screen.getByRole('textbox', { name: 'Steam32 玩家 ID' })
+        screen.getByRole('textbox', { name: '玩家 ID、主页链接或昵称' })
       ).toBe(document.activeElement);
     });
     expect(

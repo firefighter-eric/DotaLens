@@ -28,13 +28,21 @@ import { compareHeroes, escapeCsvCell, getHeroAttributeKey } from './utils/heroP
 import { MAX_SAVED_ACCOUNTS } from './utils/accountSession.js';
 import { useAccountSession } from './hooks/useAccountSession.js';
 import { useRetryCountdown } from './hooks/useRetryCountdown.js';
+import { usePlayerSearch } from './hooks/usePlayerSearch.js';
+import { filterDashboardByQueue } from './utils/queueFilter.js';
 
 
 const RECENT_MATCHES_PAGE_SIZE = 30;
 function App() {
   const { lang, setLang, activeTab, setActiveTab } = useWorkspacePreferences();
   const copy = useMemo(() => getCopy(lang), [lang]);
-  const { inputAccountId, setInputAccountId, savedAccounts, setSavedAccounts, isAccountModalOpen, setIsAccountModalOpen, queryAccountId, queryRawId, reloadKey, setReloadKey, days, setDays, showSample, setShowSample, inputError, setInputError, handleSubmit, handleSwitchAccount, handleRemoveSavedAccount } = useAccountSession(copy);
+  const { inputAccountId, setInputAccountId, savedAccounts, setSavedAccounts, isAccountModalOpen, setIsAccountModalOpen, queryAccountId, queryRawId, reloadKey, setReloadKey, days, setDays, queueFilter, setQueueFilter, showSample, setShowSample, inputError, setInputError, handleSubmit, handleSelectSearchedPlayer, handleSwitchAccount, handleRemoveSavedAccount } = useAccountSession(copy);
+  const { results: searchResults, loading: searchLoading } = usePlayerSearch({
+    query: inputAccountId,
+    open: isAccountModalOpen,
+    lang,
+  });
+  const [shareCopied, setShareCopied] = useState(false);
 
   const [recentMatchesPage, setRecentMatchesPage] = useState(1);
   const [sortKey, setSortKey] = useState('winRate');
@@ -56,7 +64,11 @@ function App() {
     Boolean(activeAnalyticsQueryKey) && analyticsResource.queryKey === activeAnalyticsQueryKey;
   const hasLiveDashboard =
     resourceMatchesActiveQuery && Boolean(analyticsResource.data);
-  const dashboard = hasLiveDashboard ? analyticsResource.data : sampleDashboard;
+  const rawDashboard = hasLiveDashboard ? analyticsResource.data : sampleDashboard;
+  const dashboard = useMemo(
+    () => filterDashboardByQueue(rawDashboard, queueFilter),
+    [rawDashboard, queueFilter]
+  );
   const loading =
     Boolean(activeAnalyticsQueryKey) &&
     (!resourceMatchesActiveQuery || analyticsResource.status === 'loading' || analyticsResource.isRefreshing);
@@ -140,7 +152,33 @@ function App() {
     setSelectedHeroRowId(null);
     setHeroRowManuallyCollapsed(false);
     setRecentMatchesPage(1);
-  }, [queryAccountId, days, reloadKey]);
+  }, [queryAccountId, days, queueFilter, reloadKey]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (queryAccountId) {
+      params.set('player', queryAccountId);
+      params.set('days', String(days));
+    }
+    if (queueFilter !== 'all') {
+      params.set('queue', queueFilter);
+    }
+    const nextSearch = params.toString() ? `?${params.toString()}` : '';
+    const nextHash = window.location.hash || `#${activeTab}`;
+    if (window.location.search !== nextSearch) {
+      window.history.replaceState(null, '', `${window.location.pathname}${nextSearch}${nextHash}`);
+    }
+  }, [activeTab, days, queryAccountId, queueFilter]);
+
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard?.writeText(window.location.href);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 1800);
+    } catch {
+      setShareCopied(false);
+    }
+  };
 
   const availableAttributes = useMemo(() => {
     const options = new Map(dashboard.heroPerformance.map((hero) => [getHeroAttributeKey(hero), hero.attribute]));
@@ -416,6 +454,9 @@ function App() {
         maxSavedAccounts={MAX_SAVED_ACCOUNTS}
         onSwitchAccount={handleSwitchAccount}
         onRemoveAccount={handleRemoveSavedAccount}
+        searchResults={searchResults}
+        searchLoading={searchLoading}
+        onSelectSearchResult={handleSelectSearchedPlayer}
         days={days}
         onDaysChange={setDays}
         onClose={() => setIsAccountModalOpen(false)}
@@ -479,6 +520,67 @@ function App() {
 
         {dashboardVisible ? (
           <>
+            {!isCatalog ? (
+              <section className="workspace-toolbar" aria-label={copy.query.queueAriaLabel}>
+                <div className="workspace-toolbar__group">
+                  <div className="range-switch" role="group" aria-label={copy.query.rangeAriaLabel}>
+                    <button
+                      type="button"
+                      className={days === 30 ? 'is-active' : ''}
+                      onClick={() => setDays(30)}
+                      aria-pressed={days === 30}
+                    >
+                      {copy.query.day30}
+                    </button>
+                    <button
+                      type="button"
+                      className={days === 365 ? 'is-active' : ''}
+                      onClick={() => setDays(365)}
+                      aria-pressed={days === 365}
+                    >
+                      {copy.query.day365}
+                    </button>
+                  </div>
+                  <div className="range-switch" role="group" aria-label={copy.query.queueAriaLabel}>
+                    {[
+                      { id: 'all', label: copy.query.queueAll },
+                      { id: 'ranked', label: copy.query.queueRanked },
+                      { id: 'turbo', label: copy.query.queueTurbo },
+                    ].map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        className={queueFilter === option.id ? 'is-active' : ''}
+                        onClick={() => setQueueFilter(option.id)}
+                        aria-pressed={queueFilter === option.id}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="workspace-toolbar__actions">
+                  {queryAccountId ? (
+                    <button
+                      type="button"
+                      className="secondary-button workspace-toolbar__btn"
+                      onClick={() => setReloadKey((value) => value + 1)}
+                      disabled={loading || retryIsWaiting}
+                    >
+                      {copy.query.refresh}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="secondary-button workspace-toolbar__btn"
+                    onClick={handleCopyShareLink}
+                  >
+                    {shareCopied ? copy.query.shareCopied : copy.query.shareLink}
+                  </button>
+                </div>
+              </section>
+            ) : null}
+
             {hasLiveDashboard && !isCatalog ? (
               <section className="data-source-banner data-source-banner--live" role="status">
                 <strong>{provenanceCopy.liveTitle ?? 'OpenDota'}</strong>
@@ -536,7 +638,7 @@ function App() {
               </section>
             ) : null}
 
-        {activeTab === TAB_IDS.overview ? <OverviewPanel dashboard={dashboard} copy={copy} lang={lang} days={days} setDays={setDays} setActiveTab={setActiveTab} selectableMatchesById={selectableMatchesById} selectedRecentMatchId={selectedRecentMatchId} handleOpenRecentMatchDetail={handleOpenRecentMatchDetail} /> : null}
+        {activeTab === TAB_IDS.overview ? <OverviewPanel dashboard={dashboard} copy={copy} lang={lang} days={days} setActiveTab={setActiveTab} selectableMatchesById={selectableMatchesById} selectedRecentMatchId={selectedRecentMatchId} handleOpenRecentMatchDetail={handleOpenRecentMatchDetail} /> : null}
 
         {activeTab === TAB_IDS.trend ? (
           <section

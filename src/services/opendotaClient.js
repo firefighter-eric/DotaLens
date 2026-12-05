@@ -1,4 +1,5 @@
 import { readBoundedJson } from '../utils/responseJson.js';
+import { normalizeAvatarUrl } from '../utils/avatarUrl.js';
 import { heroCatalog } from '../data/heroCatalog.js';
 import {
   DEFAULT_OPENDOTA_API_BASE,
@@ -833,6 +834,29 @@ export const createOpenDotaClient = (lang = 'zh') => {
     getHeroesMetaMap: (signal) => getHeroesMetaMap(signal, locale, lang),
     getItemMeta: (signal) => getItemMeta(signal, locale, lang),
     getAbilityNameById: (signal) => getAbilityNameById(signal, locale),
+    searchPlayers: async (query, signal) => {
+      const trimmed = String(query ?? '').trim();
+      if (trimmed.length < 2) {
+        return [];
+      }
+      const rows = toArray(
+        await fetchJson(
+          `/search?q=${encodeURIComponent(trimmed)}`,
+          signal,
+          locale,
+          'playerSearch'
+        )
+      );
+      return rows
+        .filter((row) => Number.isFinite(Number(row?.account_id)) && Number(row.account_id) > 0)
+        .slice(0, 6)
+        .map((row) => ({
+          accountId: String(Math.trunc(Number(row.account_id))),
+          nickname: String(row.personaname ?? '').trim().slice(0, 128) || String(row.account_id),
+          avatar: normalizeAvatarUrl(row.avatarfull),
+          lastMatchTime: typeof row.last_match_time === 'string' ? row.last_match_time : '',
+        }));
+    },
   };
 };
 
