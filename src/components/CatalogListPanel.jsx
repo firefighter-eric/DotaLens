@@ -29,7 +29,7 @@ export default function CatalogListPanel({ kind, title, tag, items, copy, emptyT
             {visibleItems.map((item, index) => <li key={item.key}>
               <button
                 ref={(node) => { if (node) cardRefs.current.set(item.key, node); else cardRefs.current.delete(item.key); }}
-                type="button" className={`library-card ${isHeroes ? 'library-hero-tile' : ''}`} aria-pressed={selectedItem?.key === item.key}
+                type="button" className={`library-card ${isHeroes ? `library-hero-tile tone-${item.category}` : ''}`} aria-pressed={selectedItem?.key === item.key}
                 title={isHeroes ? [item.label, item.secondaryName].filter(Boolean).join(' · ') : undefined}
                 aria-label={[item.label, isHeroes && item.secondaryName !== item.label ? item.secondaryName : '', item.categoryLabel, !isHeroes ? (item.isRecipe ? copy.recipe : `#${item.id ?? '—'}`) : ''].filter(Boolean).join(' ')}
                 onClick={() => { browser.select(item.key); if (window.matchMedia('(max-width: 1100px)').matches) browser.setDetailOpen(true); }}

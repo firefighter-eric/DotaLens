@@ -7,10 +7,10 @@ import OverviewRecentMatches from './OverviewRecentMatches.jsx';
 import CoachPanel from './CoachPanel.jsx';
 import { buildGameModeDistribution, resolveHeroWinRate, summarizeOverviewExtremes, summarizeSideWinRates } from '../utils/metrics.js';
 import { buildCoachInsights } from '../utils/coachInsights.js';
-import { toFiniteOrNull, formatIntegerDisplay, formatMatchDateTime, formatEntryValue } from '../utils/display.js';
+import { toFiniteOrNull, formatIntegerDisplay, formatMatchDateTime, formatEntryValue, getAvatarInitial } from '../utils/display.js';
 import { TAB_IDS, panelLabelId } from '../config/workspace.js';
 
-export default function OverviewPanel({ dashboard, copy, lang, days, setActiveTab, selectableMatchesById, selectedRecentMatchId, handleOpenRecentMatchDetail }) {
+export default function OverviewPanel({ dashboard, copy, lang, days, playerName = '', playerAvatar = '', setActiveTab, selectableMatchesById, selectedRecentMatchId, handleOpenRecentMatchDetail }) {
   const coachInsights = useMemo(
     () =>
       buildCoachInsights({
@@ -142,6 +142,31 @@ export default function OverviewPanel({ dashboard, copy, lang, days, setActiveTa
     dashboard.metrics.overallWinRate == null
       ? emptyValue
       : `${dashboard.metrics.overallWinRate}%`;
+  const winRateNum = Number(dashboard.metrics.overallWinRate);
+  const hasWinRateNum = dashboard.metrics.overallWinRate != null && Number.isFinite(winRateNum);
+  const ringCircumference = 2 * Math.PI * 22;
+  const ringOffset = hasWinRateNum
+    ? ringCircumference * (1 - Math.max(0, Math.min(100, winRateNum)) / 100)
+    : ringCircumference;
+  const winRateTone = !hasWinRateNum
+    ? 'is-neutral'
+    : winRateNum >= 52
+      ? 'is-strong'
+      : winRateNum < 48
+        ? 'is-weak'
+        : 'is-neutral';
+  const recentFormMatches = useMemo(() => (dashboard.windowMatches ?? []).slice(0, 10), [dashboard.windowMatches]);
+  const windowWins = useMemo(
+    () => (dashboard.windowMatches ?? []).reduce((sum, m) => sum + (m.result === 'win' ? 1 : 0), 0),
+    [dashboard.windowMatches]
+  );
+  const windowLosses = useMemo(
+    () => (dashboard.windowMatches ?? []).reduce((sum, m) => sum + (m.result === 'loss' ? 1 : 0), 0),
+    [dashboard.windowMatches]
+  );
+  const primaryRankLabel = dashboard.rankDistribution?.[0]?.tier ?? '';
+  const displayPlayerName = playerName || dashboard.playerName || '';
+  const displayPlayerAvatar = playerAvatar || dashboard.playerAvatar || '';
 
   return (
           <section
@@ -150,6 +175,72 @@ export default function OverviewPanel({ dashboard, copy, lang, days, setActiveTa
             aria-labelledby={panelLabelId(TAB_IDS.overview)}
             className="tab-content"
           >
+            <section className="player-hero-banner" aria-label={displayPlayerName || copy.overview.performanceSnapshotTitle}>
+              <div className="player-hero-banner__identity">
+                {displayPlayerAvatar ? (
+                  <img referrerPolicy="no-referrer" src={displayPlayerAvatar} alt="" className="player-hero-banner__avatar" loading="lazy" />
+                ) : (
+                  <span className="player-hero-banner__avatar is-fallback" aria-hidden="true">
+                    {getAvatarInitial(displayPlayerName)}
+                  </span>
+                )}
+                <div className="player-hero-banner__meta">
+                  <div className="player-hero-banner__name-row">
+                    <h2>{displayPlayerName}</h2>
+                    {primaryRankLabel ? <span className="player-hero-banner__rank">{primaryRankLabel}</span> : null}
+                  </div>
+                  <p className="player-hero-banner__record tabular-number">
+                    <span className="is-win">{windowWins}{copy.app.winShort}</span>
+                    <span>–</span>
+                    <span className="is-loss">{windowLosses}{copy.app.lossShort}</span>
+                    <span className="player-hero-banner__sep">·</span>
+                    <span>{copy.cards.totalMatchesSubtext(days)}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="player-hero-banner__metrics">
+                <div className={`winrate-ring ${winRateTone}`} aria-label={`${copy.cards.overallWinRate}: ${overallWinRateText}`}>
+                  <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+                    <circle className="winrate-ring__track" cx="28" cy="28" r="22" />
+                    <circle
+                      className="winrate-ring__arc"
+                      cx="28"
+                      cy="28"
+                      r="22"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringOffset}
+                    />
+                  </svg>
+                  <span className="winrate-ring__value tabular-number">{overallWinRateText}</span>
+                </div>
+
+                {recentFormMatches.length > 0 ? (
+                  <div className="recent-form" aria-label={copy.app.recentFormLabel}>
+                    <span className="recent-form__label">{copy.app.recentFormLabel}</span>
+                    <div className="recent-form__strip">
+                      {recentFormMatches.map((match) => {
+                        const tone = match.result === 'win' ? 'is-win' : match.result === 'loss' ? 'is-loss' : 'is-unknown';
+                        const mark = match.result === 'win' ? copy.app.winShort : match.result === 'loss' ? copy.app.lossShort : '?';
+                        return (
+                          <button
+                            key={match.matchId}
+                            type="button"
+                            className={`recent-form__pill ${tone}`}
+                            title={`${match.hero} (${mark})`}
+                            aria-label={`${match.hero} ${mark}`}
+                            onClick={() => handleOpenRecentMatchDetail?.(match)}
+                          >
+                            {mark}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </section>
+
             <section className="overview-scoreboard" aria-label={copy.overview.performanceSnapshotTitle}>
               <h2 className="sr-only">{copy.overview.performanceSnapshotTitle}</h2>
 

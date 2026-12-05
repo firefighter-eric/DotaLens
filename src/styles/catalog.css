@@ -212,3 +212,19 @@
   .library-card { transition: none; }
   .library-hero-tile:hover { transform: none; }
 }
+
+.library-hero-tile.tone-heroStrength {
+  border-bottom: 3px solid var(--red);
+}
+
+.library-hero-tile.tone-heroAgility {
+  border-bottom: 3px solid var(--teal);
+}
+
+.library-hero-tile.tone-heroIntelligence {
+  border-bottom: 3px solid var(--blue);
+}
+
+.library-hero-tile.tone-heroUniversal {
+  border-bottom: 3px solid var(--gold);
+}

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { TAB_IDS, NAV_GROUPS } from '../config/workspace.js';
 import { getAvatarInitial } from '../utils/display.js';
 
-export default function WorkspaceHeader({ copy, lang, onLanguageChange, activeTab, onTabChange, playerName, playerAvatar, onOpenAccount }) {
+export default function WorkspaceHeader({ copy, lang, onLanguageChange, theme = 'light', onToggleTheme, activeTab, onTabChange, playerName, playerAvatar, onOpenAccount }) {
   const tabRefs = useRef(new Map());
   const avatarInitial = getAvatarInitial(playerName);
   const tabItems = [
@@ -85,6 +85,19 @@ export default function WorkspaceHeader({ copy, lang, onLanguageChange, activeTa
                 {copy.app.languages.en}
               </button>
             </div>
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={onToggleTheme}
+              aria-pressed={theme === 'dark'}
+              aria-label={copy.app.themeToggleLabel ?? 'Switch theme'}
+              title={theme === 'dark' ? (copy.app.themeLight ?? 'Light') : (copy.app.themeDark ?? 'Dark')}
+            >
+              <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+              <span className="theme-toggle-btn__text">
+                {theme === 'dark' ? (copy.app.themeLight ?? 'Light') : (copy.app.themeDark ?? 'Dark')}
+              </span>
+            </button>
             <button
               type="button"
               className="account-summary-btn"
