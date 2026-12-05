@@ -27,6 +27,7 @@ import { formatMatchDate } from './utils/display.js';
 import { compareHeroes, escapeCsvCell, getHeroAttributeKey } from './utils/heroPerformance.js';
 import { MAX_SAVED_ACCOUNTS } from './utils/accountSession.js';
 import { useAccountSession } from './hooks/useAccountSession.js';
+import { useRetryCountdown } from './hooks/useRetryCountdown.js';
 
 
 const RECENT_MATCHES_PAGE_SIZE = 30;
@@ -43,7 +44,6 @@ function App() {
   const [selectedHeroRowId, setSelectedHeroRowId] = useState(null);
   const [heroRowManuallyCollapsed, setHeroRowManuallyCollapsed] = useState(false);
   const [heroMetaById, setHeroMetaById] = useState(() => new Map());
-  const [retryDelaySeconds, setRetryDelaySeconds] = useState(0);
   const analyticsResource = usePlayerAnalytics({
     accountId: queryAccountId,
     days,
@@ -77,28 +77,7 @@ function App() {
   }, [dashboard.recentMatches, dashboard.windowMatches]);
 
   const { selectedRecentMatchId, selectedRecentMatch, recentMatchDetail, recentMatchDetailLoading, recentMatchDetailError, handleOpenRecentMatchDetail, handleCloseRecentMatchDetail, handleRetryRecentMatchDetail } = useMatchDetail({ selectableMatchesById, dashboard, queryAccountId, days, reloadKey, lang, copy, activeTab });
-
-
-  useEffect(() => {
-    const retryAfter = Number(queryResourceError?.retryAfter);
-    if (!queryError || !Number.isFinite(retryAfter) || retryAfter <= 0) {
-      setRetryDelaySeconds(0);
-      return undefined;
-    }
-
-    setRetryDelaySeconds(Math.ceil(retryAfter));
-    const timer = window.setInterval(() => {
-      setRetryDelaySeconds((current) => {
-        if (current <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return current - 1;
-      });
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [queryError, queryResourceError?.retryAfter]);
+  const retryDelaySeconds = useRetryCountdown(queryResourceError?.retryAfter, Boolean(queryError));
 
 
   useEffect(() => {

@@ -1,6 +1,13 @@
 import { formatUnixDateTime as formatDateTime } from '../utils/date.js';
 import { useId } from 'react';
-import { differenceInLocalCalendarDays, toValidUnixDate } from '../utils/date.js';
+import {
+  formatDuration,
+  formatKdaLine,
+  formatNumber,
+  getRankPresentation,
+  getResultTone,
+  resolveMatchTimeTag,
+} from '../utils/matchFormatters.js';
 
 const fallbackCopy = {
   title: (count) => `最近 ${count} 场详细分析`,
@@ -55,86 +62,6 @@ const fallbackCopy = {
     within30Days: '30天内',
   },
   emptyValue: '-',
-};
-
-const formatDuration = (durationSec, fallback) => {
-  if (!Number.isFinite(durationSec) || durationSec <= 0) {
-    return fallback;
-  }
-  const minutes = Math.floor(durationSec / 60);
-  const seconds = durationSec % 60;
-  return `${minutes}:${String(seconds).padStart(2, '0')}`;
-};
-
-const formatNumber = (value, locale, fallback) => {
-  if (!Number.isFinite(value)) {
-    return fallback;
-  }
-  return new Intl.NumberFormat(locale).format(value);
-};
-
-const formatKdaLine = (match, fallback) => {
-  const part = (value) => (Number.isFinite(value) ? value : fallback);
-  const kda = Number.isFinite(match.kda) ? match.kda.toFixed(2) : fallback;
-  return `${part(match.kills)}/${part(match.deaths)}/${part(match.assists)} (${kda})`;
-};
-
-const getRankPresentation = (match, copy) => {
-  const value = match.rank || copy.emptyValue;
-  const rankKinds = copy.rankKinds || fallbackCopy.rankKinds;
-  const kind = rankKinds[match.rankKind] || rankKinds.unknown;
-  const ariaLabel =
-    typeof copy.rankAriaLabel === 'function'
-      ? copy.rankAriaLabel({ value, kind })
-      : fallbackCopy.rankAriaLabel({ value, kind });
-  return { value, kind, ariaLabel };
-};
-
-const getResultTone = (result) => {
-  if (result === 'win') {
-    return 'is-win';
-  }
-  if (result === 'loss') {
-    return 'is-loss';
-  }
-  return 'is-unknown';
-};
-
-const resolveMatchTimeTag = (startTime, boundaries, labels) => {
-  const startDate = toValidUnixDate(startTime);
-  if (!startDate || !labels) {
-    return null;
-  }
-
-  const startMs = startDate.getTime();
-  if (!Number.isFinite(startMs)) {
-    return null;
-  }
-
-  const diffDays = differenceInLocalCalendarDays(
-    boundaries.today,
-    new Date(startMs)
-  );
-  if (!Number.isFinite(diffDays) || diffDays < 0) {
-    return null;
-  }
-  if (diffDays === 0) {
-    return { key: 'today', label: labels.today };
-  }
-  if (diffDays === 1) {
-    return { key: 'yesterday', label: labels.yesterday };
-  }
-  if (diffDays <= 3) {
-    return { key: 'within3Days', label: labels.within3Days };
-  }
-  if (diffDays <= 7) {
-    return { key: 'within7Days', label: labels.within7Days };
-  }
-  if (diffDays <= 30) {
-    return { key: 'within30Days', label: labels.within30Days };
-  }
-
-  return null;
 };
 
 function RecentMatchesPanel({
@@ -299,7 +226,7 @@ function RecentMatchesPanel({
                   const timeTag = resolveMatchTimeTag(match.startTime, timeBoundaries, timeTags);
                   const dateText = formatDateTime(match.startTime, locale, copy.emptyValue);
                   const resultText = copy.result[match.result] ?? copy.emptyValue;
-                  const rankPresentation = getRankPresentation(match, copy);
+                  const rankPresentation = getRankPresentation(match, copy, fallbackCopy);
                   const openAriaLabel =
                     typeof copy.openMatchAriaLabel === 'function'
                       ? copy.openMatchAriaLabel({ hero: match.hero, result: resultText, date: dateText })
@@ -365,7 +292,7 @@ function RecentMatchesPanel({
               const kdaLine = formatKdaLine(match, copy.emptyValue);
               const gpm = Number.isFinite(match.goldPerMin) ? match.goldPerMin : copy.emptyValue;
               const xpm = Number.isFinite(match.xpPerMin) ? match.xpPerMin : copy.emptyValue;
-              const rankPresentation = getRankPresentation(match, copy);
+              const rankPresentation = getRankPresentation(match, copy, fallbackCopy);
               const openAriaLabel =
                 typeof copy.openMatchAriaLabel === 'function'
                   ? copy.openMatchAriaLabel({ hero: match.hero, result: resultText, date: dateText })

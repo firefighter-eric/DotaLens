@@ -1,6 +1,7 @@
 import { formatUnixDateTime as formatDateTime } from '../utils/date.js';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 import { useModalDialog } from './useModalDialog.js';
+import { useRetryCountdown } from '../hooks/useRetryCountdown.js';
 
 const fallbackDetailCopy = {
   title: '比赛详情',
@@ -343,25 +344,7 @@ function RecentMatchDetailDrawer({
     typeof error === 'object' && error !== null && Number.isFinite(error.retryAfter)
       ? error.retryAfter
       : null;
-  const [retryDelaySeconds, setRetryDelaySeconds] = useState(0);
-
-  useEffect(() => {
-    if (!errorMessage || !Number.isFinite(errorRetryAfter) || errorRetryAfter <= 0) {
-      setRetryDelaySeconds(0);
-      return undefined;
-    }
-    setRetryDelaySeconds(Math.ceil(errorRetryAfter));
-    const timer = window.setInterval(() => {
-      setRetryDelaySeconds((current) => {
-        if (current <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return current - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [errorMessage, errorRetryAfter]);
+  const retryDelaySeconds = useRetryCountdown(errorRetryAfter, Boolean(errorMessage));
 
   const locale = lang === 'en' ? 'en-US' : 'zh-CN';
   const content = detail ?? null;

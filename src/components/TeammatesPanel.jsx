@@ -1,5 +1,6 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { toValidUnixDate } from '../utils/date.js';
+import { useRetryCountdown } from '../hooks/useRetryCountdown.js';
 
 const fallbackCopy = {
   title: '队友协同',
@@ -174,25 +175,7 @@ function TeammatesPanel({
   const locale = lang === 'en' ? 'en-US' : 'zh-CN';
   const [sortKey, setSortKey] = useState('matches');
   const [sortDir, setSortDir] = useState('desc');
-  const [retryDelaySeconds, setRetryDelaySeconds] = useState(0);
-  useEffect(() => {
-    const delay = Number(retryAfter);
-    if (loading || !error || !Number.isFinite(delay) || delay <= 0) {
-      setRetryDelaySeconds(0);
-      return undefined;
-    }
-    setRetryDelaySeconds(Math.ceil(delay));
-    const timer = window.setInterval(() => {
-      setRetryDelaySeconds((current) => {
-        if (current <= 1) {
-          window.clearInterval(timer);
-          return 0;
-        }
-        return current - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [error, retryAfter, loading]);
+  const retryDelaySeconds = useRetryCountdown(retryAfter, Boolean(error) && !loading);
   const toggleSort = (nextKey) => {
     if (sortKey === nextKey) {
       setSortDir((prev) => (prev === 'desc' ? 'asc' : 'desc'));
