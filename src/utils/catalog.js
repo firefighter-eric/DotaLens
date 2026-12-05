@@ -65,6 +65,8 @@ export function buildCatalogItems({ catalog, kind, lang, copy, heroMetaById }) {
       item.moveSpeed = numberOrNull(meta?.moveSpeed ?? source.moveSpeed);
     } else {
       item.isRecipe = String(source.key).startsWith('recipe_');
+      item.cost = numberOrNull(source.cost ?? source.details?.cost);
+      item.details = source.details ?? null;
     }
     item.searchText = [item.label, item.secondaryName, item.internalName, item.id, item.categoryLabel, item.attackLabel, ...(item.roles || []), ...(item.roleLabels || [])].join(' ').normalize('NFKC').toLocaleLowerCase();
     return item;
