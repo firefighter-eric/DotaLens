@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { openDotaTesting } from './opendota.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fetchRecentMatchDetail, openDotaTesting } from './opendota.js';
+import { invalidateOpenDotaCache } from './opendotaClient.js';
 
 const {
   buildAchievementTotalsFromMatches,
@@ -355,5 +356,157 @@ describe('OpenDota aggregation contracts', () => {
       { tier: '超高端', count: 1, ratio: 50 },
       { tier: '高端', count: 1, ratio: 50 },
     ]);
+  });
+});
+
+describe('fetchRecentMatchDetail', () => {
+  afterEach(() => {
+    invalidateOpenDotaCache();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('assembles full match detail including scoreboard, timings, skill build, and partial profile warnings', async () => {
+    const fetchMock = vi.fn(async (input) => {
+      const url = new URL(input);
+      if (url.pathname === '/api/matches/88001') {
+        return Response.json({
+          match_id: 88001,
+          start_time: 1700000000,
+          duration: 2400,
+          game_mode: 22,
+          lobby_type: 7,
+          radiant_win: true,
+          average_rank: 62,
+          players: [
+            {
+              account_id: 42,
+              personaname: 'HeroMain',
+              avatarfull: 'https://avatars.steamstatic.com/hero_full.jpg',
+              player_slot: 0,
+              hero_id: 2,
+              rank_tier: 64,
+              lane_role: 3,
+              kills: 10,
+              deaths: 2,
+              assists: 10,
+              gold_per_min: 550,
+              xp_per_min: 700,
+              hero_damage: 30000,
+              tower_damage: 4500,
+              hero_healing: 0,
+              stuns: 42.5,
+              last_hits: 210,
+              denies: 12,
+              net_worth: 22000,
+              level: 25,
+              item_0: 1,
+              item_neutral: 0,
+              aghanims_scepter: 1,
+              aghanims_shard: 1,
+              purchase_log: [
+                { key: 'blink', time: 720 },
+                { key: 'ultimate_scepter', time: 1500 },
+              ],
+              ability_upgrades_arr: [5007, 5008],
+            },
+            {
+              account_id: 99,
+              player_slot: 1,
+              hero_id: 1,
+              kills: 10,
+              deaths: 4,
+              assists: 8,
+              gold_per_min: 600,
+              xp_per_min: 650,
+              hero_damage: 20000,
+              net_worth: 24000,
+            },
+            {
+              account_id: null,
+              player_slot: 128,
+              hero_id: 3,
+              kills: 6,
+              deaths: 10,
+              assists: 5,
+              gold_per_min: 390,
+              xp_per_min: 480,
+              hero_damage: 15000,
+              net_worth: 13000,
+            },
+          ],
+        });
+      }
+      if (url.pathname === '/api/constants/ability_ids') {
+        return Response.json({ 5007: 'axe_berserkers_call', 5008: 'axe_battle_hunger' });
+      }
+      throw new Error(`Unexpected endpoint: ${url.pathname}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const detail = await fetchRecentMatchDetail('42', 88001, undefined, 'en', {
+      playerName: 'HeroMain',
+      playerSlot: 0,
+      heroId: 2,
+    });
+
+    expect(detail.matchId).toBe(88001);
+    expect(detail.overview).toMatchObject({
+      result: 'win',
+      durationSec: 2400,
+      killParticipation: 100,
+      kills: 10,
+      deaths: 2,
+      assists: 10,
+      kda: 10,
+      rankKind: 'playerRank',
+    });
+    expect(detail.build.scepterOwned).toBe(true);
+    expect(detail.build.scepterTimeSec).toBe(1500);
+    expect(detail.build.shardOwned).toBe(true);
+    expect(detail.build.shardTimeSec).toBeNull();
+    expect(detail.build.shardTimingSource).toBe('unknown');
+    expect(detail.build.skillBuild).toHaveLength(2);
+    expect(detail.build.skillBuild[0].ability).toBe('Axe Berserkers Call');
+    expect(detail.allPlayers).toHaveLength(3);
+    expect(detail.allPlayers[0]).toMatchObject({
+      isCurrentPlayer: true,
+      damageShare: 60,
+      killParticipation: 100,
+    });
+    expect(detail.partial).toBe(true);
+    expect(detail.accessIssues).toEqual([
+      expect.objectContaining({
+        slice: 'playerProfiles',
+        code: 'PLAYER_PROFILES_PARTIAL',
+      }),
+    ]);
+  });
+
+  it('throws non-retryable MATCH_PLAYER_NOT_FOUND when the player cannot be identified in the match', async () => {
+    const fetchMock = vi.fn(async (input) => {
+      const url = new URL(input);
+      if (url.pathname === '/api/matches/88002') {
+        return Response.json({
+          match_id: 88002,
+          start_time: 1700000000,
+          duration: 1800,
+          radiant_win: false,
+          players: [{ account_id: 100, player_slot: 0, hero_id: 5 }],
+        });
+      }
+      if (url.pathname === '/api/constants/ability_ids') {
+        return Response.json({});
+      }
+      throw new Error(`Unexpected endpoint: ${url.pathname}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      fetchRecentMatchDetail('42', 88002, undefined, 'en')
+    ).rejects.toMatchObject({
+      code: 'MATCH_PLAYER_NOT_FOUND',
+      retryable: false,
+    });
   });
 });
