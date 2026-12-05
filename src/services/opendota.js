@@ -1397,7 +1397,7 @@ export const fetchPlayerCoreAnalytics = async (accountId, days, signal, lang = '
     windowComplete: matchWindow?.truncated !== true,
     complete: false,
     optionalSlices: {
-      recentMatches: 'loading',
+      ...(validMatches.length === 0 ? { recentMatches: 'loading' } : {}),
       teammates: 'loading',
     },
   };
@@ -1464,15 +1464,19 @@ export const fetchPlayerWindowAnalytics = async (accountId, days, signal, lang =
     return data;
   });
   // Attach rejection handlers immediately, including when core fails first.
-  const supplemental = Promise.allSettled(['recentMatches', 'teammates'].map(async (slice) => {
+  const applySlice = async (slice) => {
     const result = await fetchPlayerOptionalSlice(accountId, slice, signal, lang);
     await core;
     if (signal?.aborted) return;
     current = applyOptionalResource(current, slice, result);
     publish({ slice, result });
-  }));
-  await core;
-  const results = await supplemental;
+  };
+  const teammatesSettled = Promise.allSettled([applySlice('teammates')]);
+  const coreData = await core;
+  const recentSettled = coreData.totalMatches === 0
+    ? Promise.allSettled([applySlice('recentMatches')])
+    : Promise.resolve([]);
+  const results = [...(await teammatesSettled), ...(await recentSettled)];
   const failure = results.find((result) => result.status === 'rejected');
   if (failure) throw failure.reason;
   return current;

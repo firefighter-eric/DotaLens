@@ -269,39 +269,6 @@ export default function OverviewPanel({ dashboard, copy, lang, days, setDays, se
               <div className="overview-secondary__content">
             <section className="stats-grid overview-secondary-stats">
               <StatCard
-                label={copy.cards.totalMatches}
-                value={dashboard.metrics.totalMatches}
-                subtext={copy.cards.totalMatchesSubtext(days)}
-                accent="gold"
-              />
-              <StatCard
-                label={copy.cards.overallWinRate}
-                value={overallWinRateText}
-                subtext={copy.cards.overallWinRateSubtext}
-                accent="teal"
-              />
-              <StatCard
-                label={copy.cards.sideWinRate}
-                value={`${radiantWinRateText} / ${direWinRateText}`}
-                subtext={copy.cards.sideWinRateSubtext({
-                  radiantMatches: sideWinRates.radiant.matches,
-                  direMatches: sideWinRates.dire.matches,
-                })}
-                accent="teal"
-              />
-              <StatCard
-                label={copy.cards.avgKda}
-                value={dashboard.metrics.avgKda ?? emptyValue}
-                subtext={copy.cards.avgKdaSubtext}
-                accent="red"
-              />
-              <StatCard
-                label={copy.cards.avgGpm}
-                value={`${avgGpm} / ${avgXpm}`}
-                subtext={copy.cards.avgGpmSubtext}
-                accent="blue"
-              />
-              <StatCard
                 label={copy.cards.signatureHero}
                 value={signatureHero.hero}
                 subtext={copy.cards.signatureHeroSubtext({
@@ -313,32 +280,6 @@ export default function OverviewPanel({ dashboard, copy, lang, days, setDays, se
                 showAvatar
                 avatar={signatureHero.heroAvatar}
                 avatarAlt={signatureHero.hero}
-              />
-              <StatCard
-                label={copy.cards.mostPlayedHero}
-                value={mostPlayedHero.hero}
-                subtext={copy.cards.mostPlayedHeroSubtext({
-                  matches: mostPlayedHero.matches,
-                  outcomeMatches: mostPlayedHero.outcomeMatches,
-                  winRate: mostPlayedHero.winRate,
-                })}
-                accent="teal"
-                showAvatar
-                avatar={mostPlayedHero.heroAvatar}
-                avatarAlt={mostPlayedHero.hero}
-              />
-              <StatCard
-                label={copy.cards.worstHero}
-                value={worstHero.hero}
-                subtext={copy.cards.worstHeroSubtext({
-                  matches: worstHero.matches ?? 0,
-                  outcomeMatches: worstHero.outcomeMatches,
-                  winRate: worstHeroWinRate,
-                })}
-                accent="red"
-                showAvatar
-                avatar={worstHero.heroAvatar}
-                avatarAlt={worstHero.hero}
               />
               <StatCard
                 label={copy.cards.antiSignatureHero}

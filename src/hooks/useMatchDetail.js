@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fetchRecentMatchDetail } from '../services/opendota.js';
 import { createMockRecentMatchDetail } from '../services/mockAnalytics.js';
 import { invalidateOpenDotaCache } from '../services/opendotaClient.js';
@@ -10,11 +10,11 @@ export function useMatchDetail({ selectableMatchesById, dashboard, queryAccountI
   const [recentMatchDetailLoading, setRecentMatchDetailLoading] = useState(false);
   const [recentMatchDetailError, setRecentMatchDetailError] = useState(null);
   const [recentMatchDetailReloadKey, setRecentMatchDetailReloadKey] = useState(0);
-  const selectableMatches = useMemo(() => Array.from(selectableMatchesById.values()), [selectableMatchesById]);
-  const selectedRecentMatch = useMemo(
-    () => selectableMatches.find((item) => item.matchId === selectedRecentMatchId) ?? null,
-    [selectableMatches, selectedRecentMatchId]
-  );
+  const selectedRecentMatch = selectedRecentMatchId == null
+    ? null
+    : selectableMatchesById.get(selectedRecentMatchId) ?? null;
+  const selectedMatchRef = useRef(selectedRecentMatch);
+  selectedMatchRef.current = selectedRecentMatch;
   useEffect(() => {
     setSelectedRecentMatchId(null);
     setRecentMatchDetail(null);
@@ -26,17 +26,17 @@ export function useMatchDetail({ selectableMatchesById, dashboard, queryAccountI
       return;
     }
 
-    const exists = selectableMatches.some((item) => item.matchId === selectedRecentMatchId);
-    if (!exists) {
+    if (!selectableMatchesById.has(selectedRecentMatchId)) {
       setSelectedRecentMatchId(null);
       setRecentMatchDetail(null);
       setRecentMatchDetailError(null);
       setRecentMatchDetailLoading(false);
     }
-  }, [selectableMatches, selectedRecentMatchId]);
+  }, [selectableMatchesById, selectedRecentMatchId]);
 
   useEffect(() => {
-    if (!selectedRecentMatch) {
+    const activeMatch = selectedMatchRef.current;
+    if (!selectedRecentMatchId || !activeMatch) {
       return undefined;
     }
 
@@ -47,7 +47,7 @@ export function useMatchDetail({ selectableMatchesById, dashboard, queryAccountI
 
     const load = async () => {
       if (dashboard.source === 'mock') {
-        const mockDetail = createMockRecentMatchDetail(selectedRecentMatch, lang);
+        const mockDetail = createMockRecentMatchDetail(activeMatch, lang);
         if (!controller.signal.aborted) {
           setRecentMatchDetail(mockDetail);
           setRecentMatchDetailLoading(false);
@@ -56,15 +56,15 @@ export function useMatchDetail({ selectableMatchesById, dashboard, queryAccountI
       }
 
       try {
-        const detail = await fetchRecentMatchDetail(queryAccountId, selectedRecentMatch.matchId, controller.signal, lang, {
-          heroId: selectedRecentMatch.heroId,
-          hero: selectedRecentMatch.hero,
-          heroAvatar: selectedRecentMatch.heroAvatar,
+        const detail = await fetchRecentMatchDetail(queryAccountId, activeMatch.matchId, controller.signal, lang, {
+          heroId: activeMatch.heroId,
+          hero: activeMatch.hero,
+          heroAvatar: activeMatch.heroAvatar,
           playerName: dashboard.playerName,
           playerAvatar: dashboard.playerAvatar,
-          playerSlot: selectedRecentMatch.playerSlot,
-          startTime: selectedRecentMatch.startTime,
-          durationSec: selectedRecentMatch.durationSec,
+          playerSlot: activeMatch.playerSlot,
+          startTime: activeMatch.startTime,
+          durationSec: activeMatch.durationSec,
         });
 
         if (!controller.signal.aborted) {
@@ -98,7 +98,7 @@ export function useMatchDetail({ selectableMatchesById, dashboard, queryAccountI
       controller.abort();
     };
   }, [
-    selectedRecentMatch,
+    selectedRecentMatchId,
     dashboard.source,
     dashboard.playerName,
     dashboard.playerAvatar,
