@@ -1,26 +1,9 @@
 import { useId, useRef } from 'react';
 import { useModalDialog } from './useModalDialog.js';
+import { FEATURED_PRO_PLAYERS } from '../config/workspace.js';
+import { getCopy } from '../i18n/copy.js';
 
-const fallbackCopy = {
-  accountModalTitle: '玩家档案',
-  closeAccountModal: '关闭玩家档案',
-  accountIdLabel: 'Steam32 玩家 ID',
-  accountIdPlaceholder: '例如：123456789',
-  accountIdHint: 'Steam32 是公开玩家数字 ID，不需要 Steam 密码。',
-  localProfileHint: '档案只保存在当前浏览器。',
-  submit: '分析玩家',
-  loading: '分析中…',
-  savedAccounts: (count, max) => `已保存玩家 ${count}/${max}`,
-  savedAccountsHint: '选择玩家可快速切换',
-  savedAccountsAriaLabel: '已保存玩家',
-  steamLabel: 'Steam32',
-  switchSavedAccount: (name) => `切换到 ${name}`,
-  removeSavedAccount: (name) => `移除 ${name}`,
-  removeSavedAccountNamed: (name) => `移除 ${name}`,
-  rangeAriaLabel: '分析时间窗口',
-  day30: '30 天',
-  day365: '365 天',
-};
+const fallbackCopy = getCopy('zh').query;
 
 const getAvatarInitial = (value, fallback = '?') => {
   const text = String(value ?? '').trim();
@@ -166,6 +149,22 @@ function AccountModal({
               )}
             </div>
           ) : null}
+
+          <div className="pro-presets">
+            <span className="pro-presets__label">{effectiveCopy.proPresetsLabel}</span>
+            <div className="pro-presets__list">
+              {FEATURED_PRO_PLAYERS.map((player) => (
+                <button
+                  key={player.accountId}
+                  type="button"
+                  className="pro-preset-chip"
+                  onClick={() => onSelectSearchResult?.({ ...player, avatar: '' })}
+                >
+                  {player.nickname}
+                </button>
+              ))}
+            </div>
+          </div>
 
           <div className="saved-accounts-head">
             <span>{callCopy(effectiveCopy.savedAccounts, fallbackCopy.savedAccounts, savedAccounts.length, maxSavedAccounts)}</span>

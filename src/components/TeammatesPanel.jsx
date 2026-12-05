@@ -1,51 +1,9 @@
 import { useId, useMemo, useState } from 'react';
 import { toValidUnixDate } from '../utils/date.js';
 import { useRetryCountdown } from '../hooks/useRetryCountdown.js';
+import { getCopy } from '../i18n/copy.js';
 
-const fallbackCopy = {
-  title: '队友协同',
-  tag: () => '全历史样本',
-  openHint: '按同队场次降序',
-  noDataText: '暂无可用队友数据。',
-  retry: '重试',
-  retryAfter: (seconds) => `${seconds} 秒后重试`,
-  tableAriaLabel: '队友协同数据表',
-  sortColumn: (column) => `按${column}排序`,
-  controls: {
-    sortLabel: '排序字段',
-    sortDirectionLabel: '排序方向',
-    sortOptions: {
-      matches: '场次',
-      winRate: '胜率',
-      avgGpm: 'GPM',
-      avgXpm: 'XPM',
-      againstWinRate: '对位胜率',
-      lastPlayed: '最近遇到',
-      teammate: '队友',
-    },
-    directionOptions: {
-      desc: '降序',
-      asc: '升序',
-    },
-  },
-  summary: {
-    teammateCount: '队友数',
-    sharedMatches: '同队总场次',
-    weightedWinRate: '加权胜率',
-    againstMatches: '对位总场次',
-  },
-  headers: {
-    teammate: '队友',
-    matches: '场次',
-    winRate: '胜率',
-    record: '战绩',
-    gpmXpm: 'GPM / XPM',
-    againstWinRate: '对位胜率',
-    lastPlayed: '最近遇到时间',
-  },
-  againstNoData: '-',
-  emptyValue: '-',
-};
+const fallbackCopy = getCopy('zh').teammates;
 
 const TEAMMATE_SORT_KEYS = [
   'matches',
@@ -169,6 +127,7 @@ function TeammatesPanel({
   errorRetryable = true,
   retryAfter = null,
   onRetry,
+  onSelectTeammate,
   scope = 'public-history',
 }) {
   const titleId = useId();
@@ -394,7 +353,17 @@ function TeammatesPanel({
                         {teammate.playerAvatar ? (
                           <img referrerPolicy="no-referrer" src={teammate.playerAvatar} alt="" className="teammate-avatar" loading="lazy" />
                         ) : null}
-                        <span>{teammate.playerName || copy.emptyValue}</span>
+                        {onSelectTeammate && teammate.accountId ? (
+                          <button
+                            type="button"
+                            className="teammate-inspect-btn"
+                            onClick={() => onSelectTeammate(teammate)}
+                          >
+                            {teammate.playerName || copy.emptyValue}
+                          </button>
+                        ) : (
+                          <span>{teammate.playerName || copy.emptyValue}</span>
+                        )}
                       </div>
                     </td>
                     <td>{formatNumber(teammate.matches, locale, copy.emptyValue)}</td>

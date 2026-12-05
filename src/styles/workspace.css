@@ -1967,3 +1967,58 @@ body {
     justify-content: space-between;
   }
 }
+
+.pro-presets {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.pro-presets__label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.pro-presets__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pro-preset-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--broadcast-surface);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pro-preset-chip:hover,
+.pro-preset-chip:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.teammate-inspect-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.teammate-inspect-btn:hover,
+.teammate-inspect-btn:focus-visible {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}

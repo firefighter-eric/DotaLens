@@ -1,5 +1,6 @@
 import { formatUnixDateTime as formatDateTime } from '../utils/date.js';
 import { useId } from 'react';
+import { getCopy } from '../i18n/copy.js';
 import {
   formatDuration,
   formatKdaLine,
@@ -9,60 +10,7 @@ import {
   resolveMatchTimeTag,
 } from '../utils/matchFormatters.js';
 
-const fallbackCopy = {
-  title: (count) => `最近 ${count} 场详细分析`,
-  tag: (count) => `最近 ${count} 场`,
-  paginationAriaLabel: '最近比赛分页',
-  pageIndicator: (page, totalPages, start, end, totalCount) => `第 ${page}/${totalPages} 页 · ${start}-${end} / ${totalCount}`,
-  prevPage: '上一页',
-  nextPage: '下一页',
-  noDataText: '暂无最近比赛数据。',
-  loadingText: '正在更新比赛数据…',
-  retry: '重试',
-  openHint: '点击任意一行查看详情',
-  openMatch: '查看',
-  openMatchAriaLabel: ({ hero, result, date }) => `查看 ${date} ${hero} ${result}的比赛详情`,
-  tableAriaLabel: '最近比赛数据表',
-  summary: {
-    winRate: '胜率',
-    outcomeCoverage: ({ known, total }) => `赛果可判定 ${known}/${total}`,
-    avgKda: '平均 KDA',
-    avgGpm: '平均 GPM',
-    avgDuration: '平均时长',
-  },
-  durationUnit: 'm',
-  headers: {
-    date: '时间',
-    hero: '英雄',
-    result: '结果',
-    kda: 'K/D/A',
-    gpmXpm: 'GPM / XPM',
-    heroDamage: '英雄伤害',
-    duration: '时长',
-    rank: '局内平均段位 / 技能组',
-    matchId: '比赛 ID',
-  },
-  rankKinds: {
-    matchAverageRank: '局内平均段位',
-    skillBracket: '技能组',
-    playerRank: '玩家段位',
-    unknown: '段位来源未知',
-  },
-  rankAriaLabel: ({ value, kind }) => `${kind}：${value}`,
-  result: {
-    win: '胜利',
-    loss: '失败',
-    unknown: '未知',
-  },
-  timeTags: {
-    today: '今天',
-    yesterday: '昨天',
-    within3Days: '3天内',
-    within7Days: '7天内',
-    within30Days: '30天内',
-  },
-  emptyValue: '-',
-};
+const fallbackCopy = getCopy('zh').recentMatches;
 
 function RecentMatchesPanel({
   matches = [],

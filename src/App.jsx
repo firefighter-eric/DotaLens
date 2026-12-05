@@ -710,6 +710,14 @@ function App() {
               retryAfter={teammateAccessIssue?.retryAfter ?? null}
               loading={dashboard.dataCoverage?.optionalSlices?.teammates === 'loading'}
               onRetry={() => analyticsResource.retrySlice?.('teammates')}
+              onSelectTeammate={(teammate) => {
+                handleSelectSearchedPlayer({
+                  accountId: String(teammate.accountId),
+                  nickname: teammate.playerName,
+                  avatar: teammate.playerAvatar || '',
+                });
+                setActiveTab(TAB_IDS.overview);
+              }}
             />
           </section>
         ) : null}

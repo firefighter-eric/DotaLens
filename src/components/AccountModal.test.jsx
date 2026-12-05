@@ -44,7 +44,7 @@ describe('AccountModal pending-state escape routes', () => {
       expect(button.disabled).toBe(false);
     });
     expect(
-      screen.getByRole('dialog', { name: '玩家档案' }).querySelector('form')
+      screen.getByRole('dialog', { name: '玩家档案与切换' }).querySelector('form')
         ?.getAttribute('aria-busy')
     ).toBe('true');
   });
@@ -77,7 +77,7 @@ describe('AccountModal pending-state escape routes', () => {
     render(<Harness />);
     await user.click(screen.getByRole('button', { name: '移除 Player 42' }));
 
-    expect(screen.getByRole('textbox', { name: 'Steam32 玩家 ID' })).toBe(
+    expect(screen.getByRole('textbox', { name: '玩家 ID、主页链接或昵称' })).toBe(
       document.activeElement
     );
   });
