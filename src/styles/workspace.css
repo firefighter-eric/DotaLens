@@ -2298,3 +2298,180 @@ body {
     height: 44px;
   }
 }
+
+/* Phase 3: Interactive chart crosshair/tooltip, skeleton loader, and team comparison bars */
+.trend-chart-wrap {
+  position: relative;
+}
+
+.trend-crosshair {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.7;
+}
+
+.trend-point.is-hovered {
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.trend-hit-zone {
+  cursor: crosshair;
+}
+
+.trend-tooltip {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+  display: grid;
+  gap: 2px;
+  min-width: 112px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--broadcast-radius);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 0.78rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+
+.trend-tooltip.is-left {
+  transform: translateX(0);
+}
+
+.trend-tooltip.is-right {
+  transform: translateX(-100%);
+}
+
+.trend-tooltip__date {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.trend-tooltip__secondary {
+  color: var(--blue);
+}
+
+.trend-tooltip__meta {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.skeleton-dashboard {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.skeleton-banner {
+  height: 84px;
+  border-radius: var(--broadcast-radius);
+}
+
+.skeleton-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.skeleton-card {
+  height: 92px;
+  border-radius: var(--broadcast-radius);
+}
+
+.skeleton-table {
+  display: grid;
+  gap: 8px;
+}
+
+.skeleton-row {
+  height: 40px;
+  border-radius: var(--broadcast-radius);
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--broadcast-surface) 25%,
+    var(--broadcast-surface-strong) 50%,
+    var(--broadcast-surface) 75%
+  );
+  background-size: 200% 100%;
+  animation: dotalens-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes dotalens-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+  }
+}
+
+.team-comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--broadcast-radius);
+  background: var(--broadcast-surface);
+}
+
+.team-comparison-row {
+  display: grid;
+  gap: 5px;
+}
+
+.team-comparison-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.78rem;
+}
+
+.team-comparison-head span {
+  color: var(--muted);
+}
+
+.team-comparison-head .is-radiant {
+  color: var(--teal);
+}
+
+.team-comparison-head .is-dire {
+  color: var(--red);
+}
+
+.team-comparison-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.team-comparison-bar .is-radiant {
+  background: var(--teal);
+}
+
+.team-comparison-bar .is-dire {
+  background: var(--red);
+}
+
+@media (max-width: 640px) {
+  .skeleton-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .team-comparison-grid {
+    grid-template-columns: 1fr;
+  }
+}

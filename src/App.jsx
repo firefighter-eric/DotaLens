@@ -514,7 +514,22 @@ function App() {
                   {viewSampleLabel}
                 </button>
               </div>
-            ) : null}
+            ) : (
+              <div className="skeleton-dashboard" aria-hidden="true">
+                <div className="skeleton-banner skeleton-shimmer" />
+                <div className="skeleton-cards">
+                  <div className="skeleton-card skeleton-shimmer" />
+                  <div className="skeleton-card skeleton-shimmer" />
+                  <div className="skeleton-card skeleton-shimmer" />
+                  <div className="skeleton-card skeleton-shimmer" />
+                </div>
+                <div className="skeleton-table">
+                  <div className="skeleton-row skeleton-shimmer" />
+                  <div className="skeleton-row skeleton-shimmer" />
+                  <div className="skeleton-row skeleton-shimmer" />
+                </div>
+              </div>
+            )}
           </section>
         ) : null}
 

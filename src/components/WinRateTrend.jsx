@@ -1,23 +1,7 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
+import { getCopy } from '../i18n/copy.js';
 
-const fallbackCopy = {
-  title: (days) => `${days} 天趋势`,
-  latestValue: (value) => `最新值 ${value}`,
-  axisValue: (value) => String(value),
-  noDataTag: '暂无可用数据',
-  noDataText: '当前时间窗口没有比赛数据。',
-  ariaLabel: (days) => `${days}天趋势`,
-  summary: ({ first, latest, change, min, max }) =>
-    `起始值 ${first}，最新值 ${latest}，变化 ${change >= 0 ? '+' : ''}${change}，区间 ${min}–${max}。`,
-  dataTableLabel: '查看精确数据',
-  dataTableDate: '日期',
-  dataTableValue: '数值',
-  dataTableSample: '有效样本',
-  dataGap: '缺口',
-  gapSummary: (count) => `其中 ${count} 个时间点因样本不足留空。`,
-  sampleCount: ({ sampleCount, windowSampleCount }) =>
-    windowSampleCount ? `${sampleCount}/${windowSampleCount} 场` : `${sampleCount} 场`,
-};
+const fallbackCopy = getCopy('zh').trend;
 
 const resolveLabelCount = (pointCount) => {
   if (pointCount <= 14) {
@@ -118,6 +102,7 @@ const resolveTrendRange = (data, percentage) => {
 
 function WinRateTrend({ data = [], secondaryData = [], days = 14, copy = fallbackCopy, percentage = false }) {
   const gradientId = useId().replace(/:/g, '');
+  const [hoveredIndex, setHoveredIndex] = useState(null);
   const summaryId = `${gradientId}-summary`;
   const latestValueFormatter = copy.latestValue ?? copy.latestWinRate ?? fallbackCopy.latestValue;
   const latestDualValueFormatter = copy.latestDualValue;
@@ -247,6 +232,35 @@ function WinRateTrend({ data = [], secondaryData = [], days = 14, copy = fallbac
       <p id={summaryId} className="trend-text-summary">
         {summaryText}
       </p>
+      <div className="trend-chart-wrap" onMouseLeave={() => setHoveredIndex(null)}>
+        {hoveredIndex !== null && Number.isFinite(data[hoveredIndex]?.value) ? (() => {
+          const active = data[hoveredIndex];
+          const activeSec = hasSecondary ? secondaryData[hoveredIndex] : null;
+          const xPct = ((paddingLeft + (hoveredIndex / Math.max(1, data.length - 1)) * plotWidth) / width) * 100;
+          const alignClass = xPct > 72 ? 'is-right' : xPct < 24 ? 'is-left' : '';
+          return (
+            <div className={`trend-tooltip ${alignClass}`} style={{ left: `${xPct}%` }} role="status">
+              <strong className="trend-tooltip__date">{active.day}</strong>
+              <span className="tabular-number">
+                {primarySeriesLabel ? `${primarySeriesLabel}: ` : ''}
+                {axisValueFormatter(active.value)}
+              </span>
+              {activeSec && Number.isFinite(activeSec.value) ? (
+                <span className="trend-tooltip__secondary tabular-number">
+                  {secondarySeriesLabel ? `${secondarySeriesLabel}: ` : ''}
+                  {axisValueFormatter(activeSec.value)}
+                </span>
+              ) : null}
+              {Number.isFinite(active.sampleCount) ? (
+                <small className="trend-tooltip__meta">
+                  {typeof copy.sampleCount === 'function'
+                    ? copy.sampleCount({ sampleCount: active.sampleCount, windowSampleCount: active.windowSampleCount ?? 0 })
+                    : `${active.sampleCount}`}
+                </small>
+              ) : null}
+            </div>
+          );
+        })() : null}
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="trend-chart"
@@ -339,6 +353,38 @@ function WinRateTrend({ data = [], secondaryData = [], days = 14, copy = fallbac
               );
             })
           : null}
+        {hoveredIndex !== null && Number.isFinite(data[hoveredIndex]?.value) ? (() => {
+          const hx = paddingLeft + (hoveredIndex / Math.max(1, data.length - 1)) * plotWidth;
+          const hy = paddingTop + (1 - (data[hoveredIndex].value - min) / scale) * plotHeight;
+          const secVal = hasSecondary ? secondaryData[hoveredIndex]?.value : null;
+          const hsy = Number.isFinite(secVal) ? paddingTop + (1 - (secVal - min) / scale) * plotHeight : null;
+          return (
+            <g className="trend-hover-layer" pointerEvents="none">
+              <line x1={hx} y1={paddingTop} x2={hx} y2={height - paddingBottom} className="trend-crosshair" />
+              <circle cx={hx} cy={hy} r="5.5" className="trend-point is-hovered" />
+              {hsy !== null ? <circle cx={hx} cy={hsy} r="5.5" className="trend-point is-secondary is-hovered" /> : null}
+            </g>
+          );
+        })() : null}
+        {data.map((point, index) => {
+          if (!Number.isFinite(point?.value)) {
+            return null;
+          }
+          const stepW = plotWidth / Math.max(1, data.length - 1);
+          const cx = paddingLeft + (index / Math.max(1, data.length - 1)) * plotWidth;
+          return (
+            <rect
+              key={`hit-${index}`}
+              x={Math.max(paddingLeft, cx - stepW / 2)}
+              y={paddingTop}
+              width={Math.max(12, stepW)}
+              height={plotHeight}
+              fill="transparent"
+              className="trend-hit-zone"
+              onMouseEnter={() => setHoveredIndex(index)}
+            />
+          );
+        })}
         {xAxisLabels.map((point) => {
           const x = paddingLeft + (point.index / Math.max(1, data.length - 1)) * plotWidth;
           return (
@@ -348,6 +394,7 @@ function WinRateTrend({ data = [], secondaryData = [], days = 14, copy = fallbac
           );
         })}
       </svg>
+      </div>
       <details className="chart-data-details">
         <summary>{copy.dataTableLabel || fallbackCopy.dataTableLabel}</summary>
         <div className="chart-data-table-wrap" tabIndex={0} role="region" aria-label={copy.dataTableLabel || fallbackCopy.dataTableLabel}>
