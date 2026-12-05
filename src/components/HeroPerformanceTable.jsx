@@ -1,5 +1,6 @@
 import { formatUnixDateTime as formatDateTime } from '../utils/date.js';
 import { useId, useState } from 'react';
+import { getCopy } from '../i18n/copy.js';
 import { formatHeroWinRate } from '../utils/metrics.js';
 import {
   formatDuration,
@@ -10,88 +11,8 @@ import {
   resolveMatchTimeTag,
 } from '../utils/matchFormatters.js';
 
-const fallbackCopy = {
-  title: '英雄表现对比',
-  tag: '支持排序/筛选/导出',
-  openHint: '使用英雄名称按钮展开当前窗口的比赛',
-  tableAriaLabel: '英雄表现数据表',
-  heroMatchesTableAriaLabel: (hero) => `${hero}比赛明细`,
-  expandHero: (hero) => `展开 ${hero} 比赛明细`,
-  collapseHero: (hero) => `收起 ${hero} 比赛明细`,
-  sortColumn: (column) => `按${column}排序`,
-  headers: {
-    hero: '英雄',
-    attribute: '属性',
-    matches: '场次',
-    winRate: '胜率',
-    avgKda: '平均 KDA',
-    avgGpm: '平均 GPM',
-    avgXpm: '平均 XPM',
-    impact: '影响力',
-  },
-  controls: {
-    sortLabel: '排序字段',
-    sortDirectionLabel: '排序方向',
-    attributeLabel: '属性筛选',
-    minMatchesLabel: '最少场次',
-    export: '导出 CSV',
-    attributeAll: '全部属性',
-    sortOptions: {
-      impact: '影响力',
-      attribute: '属性',
-      matches: '场次',
-      winRate: '胜率',
-      avgKda: '平均 KDA',
-      avgGpm: '平均 GPM',
-      avgXpm: '平均 XPM',
-      hero: '英雄名',
-    },
-    directionOptions: {
-      desc: '降序',
-      asc: '升序',
-    },
-    resultCount: (count) => `共 ${count} 个英雄`,
-  },
-  heroMatchesEmpty: '该英雄暂无可展示的比赛明细。',
-  unknownOutcomeMatches: (count) => `${count} 场结果未知，胜率未计入`,
-  empty: '当前筛选条件下没有英雄统计数据。',
-};
-
-const fallbackRecentCopy = {
-  headers: {
-    date: '时间',
-    result: '结果',
-    kda: 'K/D/A',
-    gpmXpm: 'GPM / XPM',
-    heroDamage: '英雄伤害',
-    duration: '时长',
-    rank: '局内平均段位 / 技能组',
-    matchId: '比赛 ID',
-  },
-  rankKinds: {
-    matchAverageRank: '局内平均段位',
-    skillBracket: '技能组',
-    playerRank: '玩家段位',
-    unknown: '段位来源未知',
-  },
-  rankAriaLabel: ({ value, kind }) => `${kind}：${value}`,
-  result: {
-    win: '胜利',
-    loss: '失败',
-    unknown: '未知',
-  },
-  openMatch: '查看',
-  openMatchAriaLabel: ({ hero, result, date }) => `查看 ${date} ${hero} ${result}的比赛详情`,
-  tableAriaLabel: '比赛明细数据表',
-  timeTags: {
-    today: '今天',
-    yesterday: '昨天',
-    within3Days: '3天内',
-    within7Days: '7天内',
-    within30Days: '30天内',
-  },
-  emptyValue: '-',
-};
+const fallbackCopy = getCopy('zh').table;
+const fallbackRecentCopy = getCopy('zh').recentMatches;
 
 const HERO_SORT_KEYS = [
   'impact',

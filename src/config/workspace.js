@@ -15,6 +15,13 @@ export const NAV_GROUPS = [
 ];
 
 
+export const FEATURED_PRO_PLAYERS = [
+  { accountId: '898754153', nickname: 'Ame' },
+  { accountId: '321580662', nickname: 'Yatoro' },
+  { accountId: '105248644', nickname: 'Miracle-' },
+  { accountId: '94054712', nickname: 'Topson' },
+];
+
 export const panelLabelId = (tabId) => {
   const group = NAV_GROUPS.find((item) => item.tabs.includes(tabId));
   return group?.tabs.length === 1 ? `nav-${group.id}` : `tab-${tabId}`;

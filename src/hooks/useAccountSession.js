@@ -1,8 +1,43 @@
 import { useEffect, useState } from 'react';
-import { isSameAccount, loadAccountSession, MAX_SAVED_ACCOUNTS, parseSteam32, saveAccountSession } from '../utils/accountSession.js';
+import {
+  isSameAccount,
+  loadAccountSession,
+  MAX_SAVED_ACCOUNTS,
+  parsePlayerInput,
+  readSessionFromUrl,
+  saveAccountSession,
+} from '../utils/accountSession.js';
+
+const loadInitialSession = () => {
+  const saved = loadAccountSession();
+  const fromUrl = readSessionFromUrl(typeof window !== 'undefined' ? window.location.search : '');
+  const days = fromUrl.days ?? saved.days;
+  const queueFilter = fromUrl.queue ?? 'all';
+  if (!fromUrl.accountId) {
+    return { ...saved, days, queueFilter };
+  }
+  const existing = saved.savedAccounts.find((item) => item.accountId === fromUrl.accountId);
+  const urlAccount = existing ?? {
+    rawId: fromUrl.accountId,
+    accountId: fromUrl.accountId,
+    nickname: fromUrl.accountId,
+    avatar: '',
+  };
+  const savedAccounts = existing
+    ? saved.savedAccounts
+    : [urlAccount, ...saved.savedAccounts].slice(0, MAX_SAVED_ACCOUNTS);
+  return {
+    inputAccountId: urlAccount.rawId,
+    savedAccounts,
+    queryAccountId: urlAccount.accountId,
+    queryRawId: urlAccount.rawId,
+    days,
+    queueFilter,
+  };
+};
 
 export function useAccountSession(copy) {
-  const [sessionSeed] = useState(() => loadAccountSession());
+  const [sessionSeed] = useState(loadInitialSession);
   const [inputAccountId, setInputAccountId] = useState(sessionSeed.inputAccountId);
   const [savedAccounts, setSavedAccounts] = useState(sessionSeed.savedAccounts);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
@@ -10,6 +45,7 @@ export function useAccountSession(copy) {
   const [queryRawId, setQueryRawId] = useState(sessionSeed.queryRawId);
   const [reloadKey, setReloadKey] = useState(0);
   const [days, setDays] = useState(sessionSeed.days);
+  const [queueFilter, setQueueFilter] = useState(sessionSeed.queueFilter);
   const [showSample, setShowSample] = useState(() => !sessionSeed.queryAccountId);
   const [inputError, setInputError] = useState('');
   useEffect(() => {
@@ -36,28 +72,11 @@ export function useAccountSession(copy) {
     setQueryRawId(account.rawId);
   };
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    const normalizedId = inputAccountId.trim();
-
-    const parseResult = parseSteam32(normalizedId, copy.errors);
-    if (!parseResult.valid) {
-      setInputError(parseResult.message);
-      return;
-    }
-
-    const { accountId } = parseResult;
-    const nextAccount = {
-      rawId: accountId,
-      accountId,
-      nickname: accountId,
-      avatar: '',
-    };
-
+  const selectOrSaveAccount = (nextAccount, forceRefresh = true) => {
     const hasSaved = savedAccounts.some((item) => isSameAccount(item, nextAccount));
     if (!hasSaved && savedAccounts.length >= MAX_SAVED_ACCOUNTS) {
       setInputError(copy.errors.accountLimit(MAX_SAVED_ACCOUNTS));
-      return;
+      return false;
     }
 
     if (!hasSaved) {
@@ -65,8 +84,46 @@ export function useAccountSession(copy) {
     }
 
     setInputError('');
-    switchToAccount(nextAccount, true);
+    switchToAccount(nextAccount, forceRefresh);
     setIsAccountModalOpen(false);
+    return true;
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const normalizedId = inputAccountId.trim();
+
+    const parseResult = parsePlayerInput(normalizedId, copy.errors);
+    if (!parseResult.valid) {
+      setInputError(parseResult.message);
+      return;
+    }
+
+    const { accountId } = parseResult;
+    selectOrSaveAccount(
+      {
+        rawId: accountId,
+        accountId,
+        nickname: accountId,
+        avatar: '',
+      },
+      true
+    );
+  };
+
+  const handleSelectSearchedPlayer = (player) => {
+    if (!player?.accountId) {
+      return;
+    }
+    selectOrSaveAccount(
+      {
+        rawId: player.accountId,
+        accountId: player.accountId,
+        nickname: player.nickname || player.accountId,
+        avatar: player.avatar || '',
+      },
+      true
+    );
   };
 
   const handleSwitchAccount = (account) => {
@@ -95,5 +152,5 @@ export function useAccountSession(copy) {
     }
   };
 
-  return { inputAccountId, setInputAccountId, savedAccounts, setSavedAccounts, isAccountModalOpen, setIsAccountModalOpen, queryAccountId, queryRawId, reloadKey, setReloadKey, days, setDays, showSample, setShowSample, inputError, setInputError, handleSubmit, handleSwitchAccount, handleRemoveSavedAccount };
+  return { inputAccountId, setInputAccountId, savedAccounts, setSavedAccounts, isAccountModalOpen, setIsAccountModalOpen, queryAccountId, queryRawId, reloadKey, setReloadKey, days, setDays, queueFilter, setQueueFilter, showSample, setShowSample, inputError, setInputError, handleSubmit, handleSelectSearchedPlayer, handleSwitchAccount, handleRemoveSavedAccount };
 }

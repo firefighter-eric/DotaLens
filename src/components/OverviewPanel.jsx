@@ -10,7 +10,7 @@ import { buildCoachInsights } from '../utils/coachInsights.js';
 import { toFiniteOrNull, formatIntegerDisplay, formatMatchDateTime, formatEntryValue } from '../utils/display.js';
 import { TAB_IDS, panelLabelId } from '../config/workspace.js';
 
-export default function OverviewPanel({ dashboard, copy, lang, days, setDays, setActiveTab, selectableMatchesById, selectedRecentMatchId, handleOpenRecentMatchDetail }) {
+export default function OverviewPanel({ dashboard, copy, lang, days, setActiveTab, selectableMatchesById, selectedRecentMatchId, handleOpenRecentMatchDetail }) {
   const coachInsights = useMemo(
     () =>
       buildCoachInsights({
@@ -151,27 +151,7 @@ export default function OverviewPanel({ dashboard, copy, lang, days, setDays, se
             className="tab-content"
           >
             <section className="overview-scoreboard" aria-label={copy.overview.performanceSnapshotTitle}>
-              <div className="overview-scoreboard__toolbar">
-                <h2 className="sr-only">{copy.overview.performanceSnapshotTitle}</h2>
-                <div className="range-switch overview-range-switch" role="group" aria-label={copy.query.rangeAriaLabel}>
-                  <button
-                    type="button"
-                    className={days === 30 ? 'is-active' : ''}
-                    onClick={() => setDays(30)}
-                    aria-pressed={days === 30}
-                  >
-                    {copy.query.day30}
-                  </button>
-                  <button
-                    type="button"
-                    className={days === 365 ? 'is-active' : ''}
-                    onClick={() => setDays(365)}
-                    aria-pressed={days === 365}
-                  >
-                    {copy.query.day365}
-                  </button>
-                </div>
-              </div>
+              <h2 className="sr-only">{copy.overview.performanceSnapshotTitle}</h2>
 
               <div className="stats-grid overview-scoreboard__grid">
                 <StatCard

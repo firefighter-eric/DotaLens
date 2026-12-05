@@ -1187,6 +1187,8 @@ const buildMatchRows = (matches, heroesMetaMap, locale) =>
             ? Number(match.duration)
             : null,
         gameMode: resolveGameMode(match, locale),
+        gameModeId: toFiniteOrNull(match.game_mode),
+        lobbyType: toFiniteOrNull(match.lobby_type),
         laneRole: resolveRole(match, locale),
         rank: rankContext.matchAverageRank ?? rankContext.skillBracket ?? locale.unknownRank,
         rankKind: rankContext.matchAverageRank
