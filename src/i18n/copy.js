@@ -23,6 +23,12 @@ const copy = {
       title: '你的 Dota 表现',
       description: '聚合英雄表现、胜率趋势和段位分布，帮助你在每个版本快速定位最有价值的打法。',
       languageLabel: '语言',
+      themeToggleLabel: '切换深浅色主题',
+      themeDark: '深色',
+      themeLight: '浅色',
+      recentFormLabel: '近 10 场状态',
+      winShort: '胜',
+      lossShort: '负',
       languages: {
         zh: '中文',
         en: 'English',
@@ -656,6 +662,12 @@ const copy = {
       description:
         'Combine hero performance, win-rate trends, and rank distribution to identify the most valuable strategies in each patch.',
       languageLabel: 'Language',
+      themeToggleLabel: 'Toggle dark or light theme',
+      themeDark: 'Dark',
+      themeLight: 'Light',
+      recentFormLabel: 'Recent 10 Form',
+      winShort: 'W',
+      lossShort: 'L',
       languages: {
         zh: '中文',
         en: 'English',

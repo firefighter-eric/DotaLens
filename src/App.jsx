@@ -34,7 +34,7 @@ import { filterDashboardByQueue } from './utils/queueFilter.js';
 
 const RECENT_MATCHES_PAGE_SIZE = 30;
 function App() {
-  const { lang, setLang, activeTab, setActiveTab } = useWorkspacePreferences();
+  const { lang, setLang, theme, toggleTheme, activeTab, setActiveTab } = useWorkspacePreferences();
   const copy = useMemo(() => getCopy(lang), [lang]);
   const { inputAccountId, setInputAccountId, savedAccounts, setSavedAccounts, isAccountModalOpen, setIsAccountModalOpen, queryAccountId, queryRawId, reloadKey, setReloadKey, days, setDays, queueFilter, setQueueFilter, showSample, setShowSample, inputError, setInputError, handleSubmit, handleSelectSearchedPlayer, handleSwitchAccount, handleRemoveSavedAccount } = useAccountSession(copy);
   const { results: searchResults, loading: searchLoading } = usePlayerSearch({
@@ -433,7 +433,7 @@ function App() {
 
   return (
     <div className="app-shell">
-      <WorkspaceHeader copy={copy} lang={lang} onLanguageChange={setLang} activeTab={activeTab} onTabChange={setActiveTab} playerName={activeAccountNickname} playerAvatar={activeAccountAvatar} onOpenAccount={() => setIsAccountModalOpen(true)} />
+      <WorkspaceHeader copy={copy} lang={lang} onLanguageChange={setLang} theme={theme} onToggleTheme={toggleTheme} activeTab={activeTab} onTabChange={setActiveTab} playerName={activeAccountNickname} playerAvatar={activeAccountAvatar} onOpenAccount={() => setIsAccountModalOpen(true)} />
 
       <AccountModal
         open={isAccountModalOpen}
@@ -638,7 +638,7 @@ function App() {
               </section>
             ) : null}
 
-        {activeTab === TAB_IDS.overview ? <OverviewPanel dashboard={dashboard} copy={copy} lang={lang} days={days} setActiveTab={setActiveTab} selectableMatchesById={selectableMatchesById} selectedRecentMatchId={selectedRecentMatchId} handleOpenRecentMatchDetail={handleOpenRecentMatchDetail} /> : null}
+        {activeTab === TAB_IDS.overview ? <OverviewPanel dashboard={dashboard} copy={copy} lang={lang} days={days} playerName={activeAccountNickname} playerAvatar={activeAccountAvatar} setActiveTab={setActiveTab} selectableMatchesById={selectableMatchesById} selectedRecentMatchId={selectedRecentMatchId} handleOpenRecentMatchDetail={handleOpenRecentMatchDetail} /> : null}
 
         {activeTab === TAB_IDS.trend ? (
           <section

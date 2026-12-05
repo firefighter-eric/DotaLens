@@ -181,7 +181,7 @@ function RecentMatchesPanel({
                       : fallbackCopy.openMatchAriaLabel({ hero: match.hero, result: resultText, date: dateText });
 
                   return (
-                    <tr key={match.matchId} className={selectedMatchId === match.matchId ? 'is-selected' : ''}>
+                    <tr key={match.matchId} className={`recent-match-row ${getResultTone(match.result)} ${selectedMatchId === match.matchId ? 'is-selected' : ''}`}>
                       <td>
                         <div className="recent-date-cell">
                           <span>{dateText}</span>
@@ -250,7 +250,7 @@ function RecentMatchesPanel({
                 <button
                   key={`mobile-${match.matchId}`}
                   type="button"
-                  className={`recent-mobile-card ${selectedMatchId === match.matchId ? 'is-selected' : ''}`}
+                  className={`recent-mobile-card ${getResultTone(match.result)} ${selectedMatchId === match.matchId ? 'is-selected' : ''}`}
                   onClick={() => onSelectMatch?.(match)}
                   aria-label={openAriaLabel}
                   aria-pressed={selectedMatchId === match.matchId}

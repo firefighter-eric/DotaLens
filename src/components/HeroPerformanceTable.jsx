@@ -369,7 +369,19 @@ function HeroPerformanceTable({
                         </span>
                       ) : null}
                     </td>
-                    <td>{winRate}</td>
+                    <td className="tabular-number">
+                      <div className="winrate-meter">
+                        <span>{winRate}</span>
+                        {Number.isFinite(hero.winRate) ? (
+                          <span
+                            className={`winrate-meter__track ${hero.winRate >= 55 ? 'is-strong' : hero.winRate < 45 ? 'is-weak' : 'is-neutral'}`}
+                            aria-hidden="true"
+                          >
+                            <i style={{ width: `${Math.max(4, Math.min(100, hero.winRate))}%` }} />
+                          </span>
+                        ) : null}
+                      </div>
+                    </td>
                     <td>{avgKda}</td>
                     <td>{avgGpm}</td>
                     <td>{avgXpm}</td>
