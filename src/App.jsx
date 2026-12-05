@@ -131,22 +131,31 @@ function App() {
 
   useEffect(() => {
     const data = analyticsResource.data;
-    if (!data || analyticsResource.queryKey !== `${queryAccountId}:${days}`) {
+    if (!data || analyticsResource.queryKey !== activeAnalyticsQueryKey) {
       return;
     }
 
-    setSavedAccounts((previous) =>
-      previous.map((account) =>
-        account.accountId === queryAccountId
-          ? {
-              ...account,
-              nickname: data.playerName,
-              avatar: data.playerAvatar || account.avatar || '',
-            }
-          : account
-      )
-    );
-  }, [analyticsResource.data, analyticsResource.queryKey, days, queryAccountId, setSavedAccounts]);
+    setSavedAccounts((previous) => {
+      let changed = false;
+      const next = previous.map((account) => {
+        if (account.accountId !== queryAccountId) {
+          return account;
+        }
+        const nextNickname = data.playerName;
+        const nextAvatar = data.playerAvatar || account.avatar || '';
+        if (account.nickname === nextNickname && account.avatar === nextAvatar) {
+          return account;
+        }
+        changed = true;
+        return {
+          ...account,
+          nickname: nextNickname,
+          avatar: nextAvatar,
+        };
+      });
+      return changed ? next : previous;
+    });
+  }, [activeAnalyticsQueryKey, analyticsResource.data, analyticsResource.queryKey, queryAccountId, setSavedAccounts]);
 
   useEffect(() => {
     setSelectedHeroRowId(null);

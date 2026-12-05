@@ -19,7 +19,11 @@ export function useWorkspacePreferences() {
   useEffect(() => {
     const readLocation = () => updateTab(readTab());
     window.addEventListener('hashchange', readLocation);
-    return () => window.removeEventListener('hashchange', readLocation);
+    window.addEventListener('popstate', readLocation);
+    return () => {
+      window.removeEventListener('hashchange', readLocation);
+      window.removeEventListener('popstate', readLocation);
+    };
   }, []);
   const setActiveTab = (tab) => {
     if (!Object.values(TAB_IDS).includes(tab)) return;

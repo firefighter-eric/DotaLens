@@ -32,7 +32,8 @@ describe('progressive OpenDota aggregation', () => {
     const partial = await request;
     expect(partial.windowMatches).toHaveLength(1);
     expect(partial.accessIssues).toEqual([expect.objectContaining({ slice: 'teammates', status: 503 })]);
-    expect(partial.dataCoverage.optionalSlices.recentMatches).toBe('available');
+    expect(partial.dataCoverage.optionalSlices.recentMatches).toBeUndefined();
+    expect(fetch.mock.calls.some(([input]) => new URL(input).pathname.endsWith('/recentMatches'))).toBe(false);
     const callCount = fetch.mock.calls.length;
     fetch.mockResolvedValueOnce(Response.json([{ account_id: 7, personaname: 'Peer', with_games: 2, with_win: 1 }]));
     const recovered = await fetchPlayerOptionalSlice('42', 'teammates', controller.signal, 'en');
@@ -41,5 +42,28 @@ describe('progressive OpenDota aggregation', () => {
     expect(fetch.mock.calls.length).toBe(callCount + 1);
     expect(new URL(fetch.mock.lastCall[0]).pathname).toBe('/api/players/42/peers');
     expect(partial.asOf).toBe(initial.asOf);
+  });
+
+  it('fetches recentMatches only when the selected window has zero matches', async () => {
+    const olderTime = Math.floor(Date.now() / 1000) - 90 * 86400;
+    const fetch = vi.fn(async (input) => {
+      const url = new URL(input);
+      if (url.pathname.endsWith('/peers')) return Response.json([]);
+      if (url.pathname.endsWith('/matches')) return Response.json([]);
+      if (url.pathname.endsWith('/recentMatches')) {
+        return Response.json([{ match_id: 456, hero_id: 2, start_time: olderTime, player_slot: 0, radiant_win: true, duration: 1800 }]);
+      }
+      if (url.pathname === '/api/players/43') return Response.json({ profile: { personaname: 'IdlePlayer' } });
+      throw new Error(`Unexpected fixture endpoint: ${url.pathname}`);
+    });
+    vi.stubGlobal('fetch', fetch);
+
+    const controller = new AbortController();
+    const result = await fetchPlayerWindowAnalytics('43', 30, controller.signal, 'en');
+
+    expect(result.totalMatches).toBe(0);
+    expect(result.latestMatchStartTime).toBe(olderTime);
+    expect(result.dataCoverage.optionalSlices.recentMatches).toBe('available');
+    expect(fetch.mock.calls.some(([input]) => new URL(input).pathname.endsWith('/recentMatches'))).toBe(true);
   });
 });
