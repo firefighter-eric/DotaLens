@@ -2,90 +2,9 @@ import { formatUnixDateTime as formatDateTime } from '../utils/date.js';
 import { useId, useRef } from 'react';
 import { useModalDialog } from './useModalDialog.js';
 import { useRetryCountdown } from '../hooks/useRetryCountdown.js';
+import { getCopy } from '../i18n/copy.js';
 
-const fallbackDetailCopy = {
-  title: '比赛详情',
-  loading: '正在加载比赛详情...',
-  loadFailed: '比赛详情加载失败，请稍后重试。',
-  retry: '重试',
-  retryAfter: (seconds) => `${seconds} 秒后重试`,
-  closeAriaLabel: '关闭比赛详情',
-  openHint: '点击列表行查看详情',
-  partialTitle: '部分详情不可用',
-  partialBody: '以下字段使用回退值，其余比赛数据仍可浏览。',
-  abilityFallback: '技能名称不可用，当前显示技能数字 ID。',
-  profileFallback: '部分玩家公开资料不可用，当前显示回退名称。',
-  ownership: {
-    notOwned: '未拥有',
-    ownedTimingUnknown: '已拥有 · 时间未知',
-  },
-  sections: {
-    overview: '基础概览',
-    core: '个人核心数据',
-    build: '出装与技能',
-    players: '全场玩家',
-  },
-  labels: {
-    result: '结果',
-    startTime: '开始时间',
-    duration: '时长',
-    gameMode: '模式',
-    queueType: '队列',
-    rank: '玩家段位',
-    kda: 'K/D/A (KDA)',
-    gpmXpm: 'GPM / XPM',
-    killParticipation: '参战率',
-    impactScore: '表现评级',
-    heroDamage: '英雄伤害',
-    towerDamage: '建筑伤害',
-    heroHealing: '治疗量',
-    stunDuration: '控制时长',
-    lastHits: '补刀',
-    denies: '反补',
-    netWorth: '经济 💰',
-    level: '等级',
-    finalItems: '终局装备',
-    neutralItem: '中立道具',
-    scepter: '阿哈利姆神杖',
-    shard: '阿哈利姆魔晶',
-    purchaseTimeline: '出装时间线',
-    skillBuild: '技能加点',
-    player: '玩家',
-    hero: '英雄',
-    playerKda: 'K/D/A',
-    playerGpmXpm: 'GPM / XPM',
-    playerLastHitsDenies: '补刀 / 反补',
-    teamKills: '击败',
-    teamNetWorth: '总经济 💰',
-    playerNetWorth: '经济 💰',
-    playerItems: '装备',
-    playerDamage: '英雄伤害 / 治疗',
-    playerDamageShare: '伤害占比',
-    playerRank: '玩家段位',
-    currentPlayer: '当前玩家',
-  },
-  result: {
-    win: '胜利',
-    loss: '失败',
-    unknown: '未知',
-  },
-  tags: {
-    rampage: '暴走',
-    godlike: '超神',
-    unavailable: '数据不可用',
-  },
-  units: {
-    percent: '%',
-    second: '秒',
-    minute: '分',
-  },
-  teams: {
-    radiant: '天辉',
-    dire: '夜魇',
-  },
-  scoreboardAriaLabel: (team) => `${team}玩家数据表`,
-  emptyValue: '-',
-};
+const fallbackDetailCopy = getCopy('zh').recentMatches.detail;
 
 const formatDuration = (durationSec, fallback) => {
   if (!Number.isFinite(durationSec) || durationSec <= 0) {
@@ -175,12 +94,39 @@ function PlayerScoreboardSection({ radiantPlayers, direPlayers, copy }) {
     { key: 'radiant', label: copy.teams?.radiant || fallbackDetailCopy.teams.radiant, players: radiantPlayers },
     { key: 'dire', label: copy.teams?.dire || fallbackDetailCopy.teams.dire, players: direPlayers },
   ];
+  const sumStat = (list, key) => list.reduce((sum, p) => sum + (Number.isFinite(p?.[key]) ? p[key] : 0), 0);
+  const comparisons = [
+    { id: 'kills', label: copy.labels.teamKills, rad: sumStat(radiantPlayers, 'kills'), dire: sumStat(direPlayers, 'kills') },
+    { id: 'netWorth', label: copy.labels.teamNetWorth, rad: sumStat(radiantPlayers, 'netWorth'), dire: sumStat(direPlayers, 'netWorth') },
+    { id: 'damage', label: copy.labels.heroDamage, rad: sumStat(radiantPlayers, 'heroDamage'), dire: sumStat(direPlayers, 'heroDamage') },
+  ].filter((item) => item.rad + item.dire > 0);
 
   return (
     <section className="match-detail-section match-player-section">
       <div className="match-player-section-head">
         <h4>{copy.sections.players}</h4>
       </div>
+      {comparisons.length > 0 ? (
+        <div className="team-comparison-grid">
+          {comparisons.map((item) => {
+            const total = item.rad + item.dire;
+            const radPct = Math.round((item.rad / total) * 100);
+            return (
+              <div key={item.id} className="team-comparison-row">
+                <div className="team-comparison-head tabular-number">
+                  <strong className="is-radiant">{formatNumber(item.rad, copy.emptyValue)}</strong>
+                  <span>{item.label}</span>
+                  <strong className="is-dire">{formatNumber(item.dire, copy.emptyValue)}</strong>
+                </div>
+                <div className="team-comparison-bar" aria-hidden="true">
+                  <i className="is-radiant" style={{ width: `${radPct}%` }} />
+                  <i className="is-dire" style={{ width: `${100 - radPct}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
       <div className="match-player-team-grid">
         {teams.map((team) => {
           const teamKills = team.players.reduce((sum, player) => sum + (player.kills ?? 0), 0);
